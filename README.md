@@ -3,13 +3,27 @@
 </p>
 
 <p align="center">
+  <a href="https://hypr.land"><img src="https://img.shields.io/badge/Hyprland-0.57%2B-58E1FF?logo=hyprland&logoColor=white" alt="Hyprland 0.57+"></a>
+  <a href="hypr/stretch.lua"><img src="https://img.shields.io/badge/config-Lua-2C2D72?logo=lua&logoColor=white" alt="Lua config"></a>
+  <img src="https://img.shields.io/badge/version-0.2.0-blue" alt="Version 0.2.0">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
+</p>
+
+<p align="center">
   A stretched resolution utility for windows on <b>Hyprland</b>.<br>
   Turn it on and off with a keybind. Full refresh rate, no monitor mode changes.
 </p>
 
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#settings">Settings</a> ·
+  <a href="#if-it-doesnt-turn-on">Troubleshooting</a>
+</p>
+
 ## Features
 
-- **Stretches one window to fill your monitor.** Pick the window, pick the aspect ratio, and the resolution is worked out for you.
+- **Stretches one window to fill your monitor.** Pick the window, pick the aspect ratio, and the resolution is worked out.
 - **Two shaders:** `quality` (15 texture reads and sharpened) or `performance` (3 texture reads per pixel, no sharp).
 - **Nothing runs in the background.** The script only runs when you press the key.
 - **Clean off switch.** Turning it off puts every setting back.
@@ -19,6 +33,15 @@
 |---|---|
 | Super+F9 | Stretch on |
 | Super+Shift+F9 | Stretch off |
+
+> [!NOTE]
+> You copy a Lua file and two shaders into your Hyprland
+> config and set which window to stretch. If you're comfortable editing `hyprland.lua`, setup
+> takes a few minutes.
+
+---
+
+# Setup
 
 ## Requirements
 
@@ -33,76 +56,74 @@ cp hypr/stretch.lua ~/.config/hypr/
 cp hypr/shaders/*.frag ~/.config/hypr/shaders/
 ```
 
-Add this to the end of your Hyprland config (usually `~/.config/hypr/hyprland.lua`):
+Add this (below) to the end of your Hyprland config (usually `~/.config/hypr/hyprland.lua`):
 
 ```lua
 require("stretch")
 ```
 
-If Hyprland can't find it, add this line above it:
+If Hyprland still can't find it, then add this line above it:
 
 ```lua
 package.path = (os.getenv("HOME") or "") .. "/.config/hypr/?.lua;" .. package.path
 ```
 
-Then edit the settings in `stretch.lua` (below). Saving reloads Hyprland. If your
-monitor drops to 60 Hz after that, set the refresh rate again.
+Then, you edit the settings in `stretch.lua` (see below). Saving this reloads Hyprland. If your
+monitor drops to 60 Hz after that, just set the refresh rate again.
 
 ## Settings
 
-Everything you need is in the `SETTINGS` block at the top of `~/.config/hypr/stretch.lua`.
+All of the settings you want to edit are going to be in the `CONFIG` table at the top of your `~/.config/hypr/stretch.lua`.
 
 | Setting | What it does |
 |---|---|
 | `name` | Window name shown in warnings |
-| `class`, `title` | Which window to stretch. Run `hyprctl clients` with the window you want to specify opened, and copy that class. `title = ""` matches by class only |
+| `class`, `title` | Which window to stretch. Open the window you want to stretch, run `hyprctl clients`, and copy its class and title. `title = ""` matches by class only |
 | `aspect` | Ratio to stretch from: `{ 4, 3 }`, `{ 5, 4 }`, `{ 16, 10 }`... |
 | `shader` | `"quality"` or `"performance"` |
-| `monitor` | `""` for the monitor the specified window is on, or a name from `hyprctl monitors` |
+| `monitor` | `""` uses the monitor the window is on. Or a name from `hyprctl monitors` |
 | `key_on`, `key_off` | Keybinds |
 | `hide_bar`, `show_bar` | Commands to hide and show your bar, or `""` if you have none |
 
-The windows width comes from your monitor height and `aspect` (1440 × 4 ÷ 3 = 1920), so
-you never type a resolution. If stretch is on when you save, turn it off and on again.
+You never need to type your resolution. The window's width comes from your monitor height and `aspect` (1440 × 4 ÷ 3 = 1920),
+so If stretch is on when you save, turn it off and on again.
 
 ## Shaders
 
 In `~/.config/hypr/shaders/`:
 
-- `stretch-quality.frag`: sharper. 15 texture reads per pixel. You can change `SHARPNESS`
-  (0.0 to 1.0). Above about 0.5 you get white halos.
-- `stretch-performance.frag`: 3 texture reads per pixel, no sharpening, and a little softer.
-
+- `stretch-quality.frag`: Best quality but uses more Resources. Sharp, 15 texture reads per pixel. You can change `SHARPNESS`
+  (0.0 to 1.0). Ive noticed above about 0.5 you get white halos.
+- `stretch-performance.frag`: 3 texture reads per pixel, no sharpening, and a little softer but shouldnt look anti-aliasing.
 
 Leave the `#define TARGET_W`, `TARGET_H` and `SRC_W` lines alone. `stretch.lua` fills them
 in when stretch turns on.
 
 ## If it doesn't turn on
 
-If the shader fails on keybind press, you get a Hyprland notification saying why, and it will not run.
+If the affect wont enable, something is wrong when you pressed the key, you will get a Hyprland notification saying what, and nothing will change.
 
 | Message | Fix |
 |---|---|
-| `... is not open` | Open the window, or check `class` and `title` |
-| `monitor "..." not found` | Check the name in `hyprctl monitors`, or use `""` |
+| `... is not open` | Open the window you specified, or check you have the correct `class` and `title` set in the config |
+| `monitor "..." not found` | Check your monitors the name is in `hyprctl monitors`, or use `""` |
 | `... is not at scale 1` | Set that monitor's scale to 1 |
 | `aspect ratio is not narrower than ...` | Pick an aspect narrower than your monitor |
-| `shader "..." not found` | Use `"quality"` or `"performance"`, and check the files are in `~/.config/hypr/shaders/` |
-| `shader is missing a #define line` | Put the three `#define` lines back |
+| `shader "..." not found` | Make sure you have `"quality"` or `"performance"` set in the lua config with no typo, and check the files are in `~/.config/hypr/shaders/` |
+| `shader is missing a #define line` | You need to Put the three `#define` lines back |
 
 ## Performance
 
 - **Off:** no cost.
-- **While on:** Hyprland has to draw every frame itself, and the
-  cursor is drawn in software so it stretches too. On top of that the shader costs 15
-  (quality) or 3 (performance) texture reads per pixel. Like any screen shader.
+- **On:** Hyprland draws every frame itself, and the cursor is drawn in software so it
+  stretches too. The shader adds 15 texture reads per pixel for "Quality" and 3 reads for "Performance" although you probobly wont notice a difference on any modern computer, this is made like any screen shader.
 
 ## Notes
 
-- Turn it off with Super+Shift+F9, not `hyprctl reload`.
-- Don't use the windows own fullscreen key while it's on.
-- Another monitor with the exact same resolution gets stretched too.
+- The Keybind to Turn stretch res off is **Super+Shift+F9**, not `hyprctl reload` or Super+F9 again.
+- Don't use the window's own fullscreen key while it's on it will likely mess up the location of your window on screen.
+- Another monitor with the exact same resolution gets stretched aswell.
 
 ## License
 
-MIT. See `LICENSE`.
+MIT. See [LICENSE](LICENSE).
