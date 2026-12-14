@@ -1,19 +1,25 @@
 #version 300 es
-// Stretched 4:3 for Sokudo: the left 1920 px of the 2560x1440 monitor, stretched
-// across the full width. Catmull-Rom (bicubic) horizontal stretch plus mild
-// contrast-adaptive sharpening (CAS-style). Chosen in game on 2026-12-09 over plain
-// blending and sharp-bilinear. Cost: 15 texture lookups per pixel, only while stretch is on.
+// Quality stretch: bicubic, plus mild sharpening. 15 texture reads per pixel.
+// stretch.lua fills in these three numbers when stretch turns on. Leave them as they are.
+#define TARGET_W 2560 // monitor width
+#define TARGET_H 1440 // monitor height
+#define SRC_W    1920 // window width
 precision highp float;
 in vec2 v_texcoord;
 uniform sampler2D tex;
 layout(location = 0) out vec4 fragColor;
 
-const float SHARPNESS = 0.3; // 0 = mildest, 1 = strongest
+// 0.0 to 1.0. Above about 0.5 you get white halos around edges.
+const float SHARPNESS = 0.3;
+
+const float SRC = float(SRC_W);
+const float TEX_W = float(TARGET_W);
 
 vec3 fetchX(float x, float y) {
-    return texture(tex, vec2(clamp(x, 0.5, 1919.5) / 2560.0, y)).rgb;
+    return texture(tex, vec2(clamp(x, 0.5, SRC - 0.5) / TEX_W, y)).rgb;
 }
 
+// Catmull-Rom in 3 reads instead of 4.
 vec3 catmullRom(float gx, float y) {
     float p = gx - 0.5;
     float i = floor(p);
@@ -31,13 +37,14 @@ vec3 catmullRom(float gx, float y) {
 }
 
 void main() {
-    // The screen shader runs on every monitor. Only stretch the 2560-wide one.
-    if (textureSize(tex, 0).x != 2560) {
+    // Screen shaders run on every monitor. Leave the others alone.
+    ivec2 size = textureSize(tex, 0);
+    if (size.x != TARGET_W || size.y != TARGET_H) {
         fragColor = texture(tex, v_texcoord);
         return;
     }
-    float gx = v_texcoord.x * 1920.0;
-    float dy = 1.0 / 1440.0;
+    float gx = v_texcoord.x * SRC;
+    float dy = 1.0 / float(TARGET_H);
     float y  = v_texcoord.y;
     vec3 c = catmullRom(gx, y);
     vec3 l = catmullRom(gx - 1.0, y);
