@@ -1,5 +1,5 @@
 -- Stretched res for Hyprland on one Window ( tested on 0.57).
--- The specified window is made narrower and a screen shader stretches it to fill your monitor.
+-- The window is shrunk to the resolution you pick and a screen shader stretches it to fill your monitor.
 
 -- ======================== SETTINGS ========================
 local CONFIG = {
@@ -9,12 +9,14 @@ local CONFIG = {
     class = "sokudo-client",
     title = "Sokudo Client",
 
-    -- Aspect ratio to stretch from. { 4, 3 } on a 1440p monitor renders the window at 1920x1440.
-    aspect = { 4, 3 },
+    -- Stretched resolution, as { width, height }. The window renders at this size and gets
+    -- stretched to fill your monitor. It can't be bigger than your monitor.
+    -- Keeping your monitor's height (like 1440x1080 on a 1080p monitor) is the sharpest and cheapest.
+    resolution = { 1440, 1080 },
 
-    -- "quality": sharper, 15 texture reads per pixel.
-    -- "performance": no sharpening, 3 texture reads per pixel.
-    shader = "performance",
+    -- "quality": sharper. 15 texture reads per pixel, 25 if the height is lower than your monitor's.
+    -- "performance": no sharpening. 3 texture reads per pixel.
+    shader = "quality",
 
     -- Monitor to stretch. "" = the monitor that the specified window is on, or a name from `hyprctl monitors`.
     monitor = "",
@@ -63,16 +65,19 @@ local function findMonitor(win)
 end
 
 -- Copy the chosen shader to ACTIVE with this monitor's numbers.
-local function writeShader(targetW, targetH, srcW)
+local function writeShader(targetW, targetH, srcW, srcH)
     local f = io.open(SHADERS .. "/stretch-" .. CONFIG.shader .. ".frag", "r")
     if not f then return false, "shader \"" .. CONFIG.shader .. "\" not found in " .. SHADERS end
     local src = f:read("a")
     f:close()
-    local n1, n2, n3
-    src, n1 = src:gsub("#define TARGET_W %d+", "#define TARGET_W " .. targetW, 1)
-    src, n2 = src:gsub("#define TARGET_H %d+", "#define TARGET_H " .. targetH, 1)
-    src, n3 = src:gsub("#define SRC_W%s+%d+", "#define SRC_W " .. srcW, 1)
-    if n1 + n2 + n3 ~= 3 then return false, "shader is missing a #define line (TARGET_W, TARGET_H, SRC_W)" end
+    local n1, n2, n3, n4
+    src, n1 = src:gsub("#define TARGET_W%s+%d+", "#define TARGET_W " .. targetW, 1)
+    src, n2 = src:gsub("#define TARGET_H%s+%d+", "#define TARGET_H " .. targetH, 1)
+    src, n3 = src:gsub("#define SRC_W%s+%d+", "#define SRC_W    " .. srcW, 1)
+    src, n4 = src:gsub("#define SRC_H%s+%d+", "#define SRC_H    " .. srcH, 1)
+    if n1 + n2 + n3 + n4 ~= 4 then
+        return false, "shader is missing a #define line (TARGET_W, TARGET_H, SRC_W, SRC_H)"
+    end
     local out = io.open(ACTIVE, "w")
     if not out then return false, "cannot write " .. ACTIVE end
     out:write(src)
@@ -88,10 +93,21 @@ local function stretchOn()
     if mon.scale ~= 1 then return warn(mon.name .. " is not at scale 1, stretch not turned on") end
 
     local W, H = mon.width, mon.height
-    local srcW = math.floor(H * CONFIG.aspect[1] / CONFIG.aspect[2] + 0.5)
-    if srcW >= W then return warn("aspect ratio is not narrower than " .. mon.name .. ", stretch not turned on") end
+    local res = CONFIG.resolution
+    local srcW = type(res) == "table" and tonumber(res[1])
+    local srcH = type(res) == "table" and tonumber(res[2])
+    if not srcW or not srcH or srcW < 1 or srcH < 1 then
+        return warn("resolution should look like { 1440, 1080 }, stretch not turned on")
+    end
+    srcW, srcH = math.floor(srcW), math.floor(srcH)
+    if srcW > W or srcH > H then
+        return warn(srcW .. "x" .. srcH .. " is bigger than " .. mon.name .. " (" .. W .. "x" .. H .. "), stretch not turned on")
+    end
+    if srcW == W and srcH == H then
+        return warn(srcW .. "x" .. srcH .. " is the same as " .. mon.name .. ", nothing to stretch")
+    end
 
-    local ok, err = writeShader(W, H, srcW)
+    local ok, err = writeShader(W, H, srcW, srcH)
     if not ok then return warn(err) end
 
     if not saved then
@@ -113,9 +129,11 @@ local function stretchOn()
     for p, v in pairs(PROPS) do
         hl.dispatch(hl.dsp.window.set_prop({ prop = p, value = v, window = w }))
     end
-    hl.dispatch(hl.dsp.window.resize({ x = srcW, y = H, window = w }))
+    hl.dispatch(hl.dsp.window.resize({ x = srcW, y = srcH, window = w }))
+    -- Left edge of the monitor, centred top to bottom. The shaders expect it there.
     -- Use the monitor's real position. It isn't always 0,0.
-    hl.dispatch(hl.dsp.window.move({ x = pos.x or 0, y = pos.y or 0, window = w }))
+    local top = math.floor((H - srcH) / 2)
+    hl.dispatch(hl.dsp.window.move({ x = pos.x or 0, y = (pos.y or 0) + top, window = w }))
     -- The window thinks it's fullscreen, but it stays narrow.
     hl.dispatch(hl.dsp.window.fullscreen_state({ internal = 0, client = 2, action = "set", window = w }))
 end

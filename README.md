@@ -23,11 +23,11 @@
 
 ## Features
 
-- **Stretches one window to fill your monitor.** Pick the window, pick the aspect ratio, and the resolution is worked out.
-- **Two shaders:** `quality` (15 texture reads and sharpened) or `performance` (3 texture reads per pixel, no sharp).
+- **Any stretched resolution.** change your Lua config to a cusotom res, like `{ 1440, 1080 }` or `{ 1280, 960 }`, and the window gets stretched to fill your monitor.
+- **Two shaders:** `quality` (sharpened, 15 or 25 texture reads per pixel) or `performance` (no sharpening, 3 texture reads per pixel at any resolution).
 - **Nothing runs in the background.** The script only runs when you press the key.
-- **Clean off switch.** Turning it off puts every setting back.
-- **Tells you what's wrong.** you will get a Hyprland notification telling you what is misconfigured.
+- **Easy off switch.** Turning it off puts every setting back.
+- **Tells you what's wrong.** if the effect doesnt apply, you will get a Hyprland notification telling you what is misconfigured.
 
 | Key | Action |
 |---|---|
@@ -79,24 +79,27 @@ All of the settings you want to edit are going to be in the `CONFIG` table at th
 |---|---|
 | `name` | Window name shown in warnings |
 | `class`, `title` | Which window to stretch. Open the window you want to stretch, run `hyprctl clients`, and copy its class and title. `title = ""` matches by class only |
-| `aspect` | Ratio to stretch from: `{ 4, 3 }`, `{ 5, 4 }`, `{ 16, 10 }`... |
+| `resolution` | Stretched resolution as `{ width, height }`: `{ 1440, 1080 }`, `{ 1650, 1080 }`, `{ 1280, 960 }`, `{ 1280, 1024 }`, `{ 1920, 1440 }`... Can't be bigger than your monitor |
 | `shader` | `"quality"` or `"performance"` |
 | `monitor` | `""` uses the monitor the window is on. Or a name from `hyprctl monitors` |
 | `key_on`, `key_off` | Keybinds |
 | `hide_bar`, `show_bar` | Commands to hide and show your bar, or `""` if you have none |
 
-You never need to type your resolution. The window's width comes from your monitor height and `aspect` (1440 × 4 ÷ 3 = 1920),
-so If stretch is on when you save, turn it off and on again.
+The window renders at `resolution` and gets stretched to fill your monitor. If stretch is on when you save, turn it off and on again.
+
+**Which resolution?** Keeping your monitor's height (like 1440x1080 on a 1080p monitor, or 1920x1440 on a 1440p monitor) only stretches sideways.
+It's the sharpest and the cheapest. A lower height (like 1280x960) gets stretched up and down too, so it's a little softer,
+but the game or whatever window renders fewer pixels, so it usually runs faster.
 
 ## Shaders
 
 In `~/.config/hypr/shaders/`:
 
-- `stretch-quality.frag`: Best quality but uses more Resources. Sharp, 15 texture reads per pixel. You can change `SHARPNESS`
-  (0.0 to 1.0). Ive noticed above about 0.5 you get white halos.
-- `stretch-performance.frag`: 3 texture reads per pixel, no sharpening, and a little softer but shouldnt look anti-aliasing.
+- `stretch-quality.frag`: Best quality but uses more Resources. Sharp, 15 texture reads per pixel, or 25 if your
+  resolution's height is lower than your monitor's. You can change `SHARPNESS` (0.0 to 1.0). Ive noticed above about 0.5 you get white halos.
+- `stretch-performance.frag`: 3 texture reads per pixel at any resolution, no sharpening, and a little softer but shouldnt look anti-aliasing.
 
-Leave the `#define TARGET_W`, `TARGET_H` and `SRC_W` lines alone. `stretch.lua` fills them
+Leave the `#define TARGET_W`, `TARGET_H`, `SRC_W` and `SRC_H` lines alone. `stretch.lua` fills them
 in when stretch turns on.
 
 ## If it doesn't turn on
@@ -108,15 +111,17 @@ If the affect wont enable, something is wrong when you pressed the key, you will
 | `... is not open` | Open the window you specified, or check you have the correct `class` and `title` set in the config |
 | `monitor "..." not found` | Check your monitors the name is in `hyprctl monitors`, or use `""` |
 | `... is not at scale 1` | Set that monitor's scale to 1 |
-| `aspect ratio is not narrower than ...` | Pick an aspect narrower than your monitor |
+| `resolution should look like ...` | Write it as two numbers, like `resolution = { 1440, 1080 },` |
+| `... is bigger than ...` | Pick a resolution no wider and no taller than your monitor |
+| `... is the same as ...` | Pick a resolution smaller than your monitor, or there's nothing to stretch |
 | `shader "..." not found` | Make sure you have `"quality"` or `"performance"` set in the lua config with no typo, and check the files are in `~/.config/hypr/shaders/` |
-| `shader is missing a #define line` | You need to Put the three `#define` lines back |
+| `shader is missing a #define line` | Put the four `#define` lines back, or copy the shader from this repo again |
 
 ## Performance
 
 - **Off:** no cost.
 - **On:** Hyprland draws every frame itself, and the cursor is drawn in software so it
-  stretches too. The shader adds 15 texture reads per pixel for "Quality" and 3 reads for "Performance" although you probobly wont notice a difference on any modern computer, this is made like any screen shader.
+  stretches too. The shader adds 15 texture reads per pixel for "Quality" (25 if the height is lower than your monitor's) and 3 reads for "Performance" although you probobly wont notice a difference on any modern computer, this is made like any screen shader.
 
 ## Notes
 
