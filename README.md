@@ -23,16 +23,27 @@
 
 ## Features
 
-- **Any stretched resolution.** change your Lua config to a cusotom res, like `{ 1440, 1080 }` or `{ 1280, 960 }`, and the window gets stretched to fill your monitor.
+- **Any stretched resolution.** Change your Lua config to a custom res, like `{ 1440, 1080 }` or `{ 1280, 960 }`, and the window gets stretched to fill your monitor.
 - **Two shaders:** `quality` (sharpened, 15 or 25 texture reads per pixel) or `performance` (no sharpening, 3 texture reads per pixel at any resolution).
 - **Nothing runs in the background.** The script only runs when you press the key.
 - **Easy off switch.** Turning it off puts every setting back.
-- **Tells you what's wrong.** if the effect doesnt apply, you will get a Hyprland notification telling you what is misconfigured.
+- **Tells you what's wrong.** If the effect doesn't apply, you will get a Hyprland notification telling you what is misconfigured.
 
 | Key | Action |
 |---|---|
 | Super+F9 | Stretch on |
 | Super+Shift+F9 | Stretch off |
+
+## Why Use Stretchland?
+
+A workaround for stretched res on Hyprland. Instead of changing your display mode or running a nested compositor, it resizes the specified window, tells it it's fullscreen, and stretches it with a screen shader. Use it when other methods don't work:
+
+- Your driver won't allow custom resolutions
+- Your monitor rejects or flickers on custom modes
+- You have two GPUs and custom modes break
+- Nested compositors like Gamescope stutter, crash or mess with your input on your setup
+
+If a custom resolution works for you, use that instead. It has lower latency.
 
 > [!NOTE]
 > You copy a Lua file and two shaders into your Hyprland
@@ -95,21 +106,21 @@ but the game or whatever window renders fewer pixels, so it usually runs faster.
 
 In `~/.config/hypr/shaders/`:
 
-- `stretch-quality.frag`: Best quality but uses more Resources. Sharp, 15 texture reads per pixel, or 25 if your
-  resolution's height is lower than your monitor's. You can change `SHARPNESS` (0.0 to 1.0). Ive noticed above about 0.5 you get white halos.
-- `stretch-performance.frag`: 3 texture reads per pixel at any resolution, no sharpening, and a little softer but shouldnt look anti-aliasing.
+- `stretch-quality.frag`: Best quality but uses more resources. Sharp, 15 texture reads per pixel, or 25 if your
+  resolution's height is lower than your monitor's. You can change `SHARPNESS` (0.0 to 1.0). I've noticed above about 0.5 you get white halos.
+- `stretch-performance.frag`: 3 texture reads per pixel at any resolution, no sharpening, and a little softer but shouldn't look blurry.
 
 Leave the `#define TARGET_W`, `TARGET_H`, `SRC_W` and `SRC_H` lines alone. `stretch.lua` fills them
 in when stretch turns on.
 
 ## If it doesn't turn on
 
-If the affect wont enable, something is wrong when you pressed the key, you will get a Hyprland notification saying what, and nothing will change.
+If something's wrong when you press the key, you'll get a Hyprland notification saying what, and nothing changes.
 
 | Message | Fix |
 |---|---|
 | `... is not open` | Open the window you specified, or check you have the correct `class` and `title` set in the config |
-| `monitor "..." not found` | Check your monitors the name is in `hyprctl monitors`, or use `""` |
+| `monitor "..." not found` | Check the name matches one in `hyprctl monitors`, or use `""` |
 | `... is not at scale 1` | Set that monitor's scale to 1 |
 | `resolution should look like ...` | Write it as two numbers, like `resolution = { 1440, 1080 },` |
 | `... is bigger than ...` | Pick a resolution no wider and no taller than your monitor |
@@ -120,14 +131,16 @@ If the affect wont enable, something is wrong when you pressed the key, you will
 ## Performance
 
 - **Off:** no cost.
-- **On:** Hyprland draws every frame itself, and the cursor is drawn in software so it
-  stretches too. The shader adds 15 texture reads per pixel for "Quality" (25 if the height is lower than your monitor's) and 3 reads for "Performance" although you probobly wont notice a difference on any modern computer, this is made like any screen shader.
+- **On:** up to one frame of extra latency (about 4 ms at 240 Hz), because Hyprland has to redraw each frame to stretch it.
+- The shader itself is cheap. Pick `quality` or `performance` by how it looks, not FPS.
+- The cursor is drawn in software so it stretches too. In-game aim isn't affected.
 
 ## Notes
 
-- The Keybind to Turn stretch res off is **Super+Shift+F9**, not `hyprctl reload` or Super+F9 again.
-- Don't use the window's own fullscreen key while it's on it will likely mess up the location of your window on screen.
-- Another monitor with the exact same resolution gets stretched aswell.
+- The keybind to turn stretch off is **Super+Shift+F9**, not `hyprctl reload` or Super+F9 again.
+- Don't use the window's own fullscreen key while it's on. It will likely mess up the location of your window on screen.
+- Another monitor with the exact same resolution gets stretched as well.
+- Notifications and overlays on the stretched monitor get stretched too.
 
 ## License
 
