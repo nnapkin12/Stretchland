@@ -37,7 +37,7 @@
 > [!NOTE]
 > You copy a Lua file and two shaders into your Hyprland
 > config and set which window to stretch. If you're comfortable editing `hyprland.lua`, setup
-> takes a few minutes.
+> takes a few minutes. I use noctalia and set a window class already so change those first.
 
 ---
 
