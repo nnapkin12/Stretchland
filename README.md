@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  A stretched resolution utility for windows on **Hyprland**.<br>
-   Keybinds for enabling, Full refresh rate, no monitor mode changes.
+  A stretched resolution utility for windows on <b>Hyprland</b>.<br>
+  Turn it on and off with a keybind. Full refresh rate, no monitor mode changes.
 </p>
 
 ## Features
